@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>冷蔵庫レシピ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Zen+Kaku+Gothic+New:wght@300;400;700&display=swap');
+
+  :root {
+    --cream: #faf7f0;
+    --warm: #f0e8d8;
+    --brown: #5c3d2e;
+    --orange: #e07b39;
+    --green: #4a7a52;
+    --light-green: #a8c5a0;
+    --text: #2d2015;
+    --muted: #8a7060;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    padding: 1rem 1.2rem;
+    border-bottom: 2px solid var(--brown);
+    background: var(--warm);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  header .logo { font-size: 1.4rem; flex-shrink: 0; }
+
+  header h1 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.1rem;
+    color: var(--brown);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  header span {
+    font-size: 0.68rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 1.5rem 1.2rem;
+  }
+
+  /* API Key */
+  .apikey-wrap {
+    background: #f0f6ff;
+    border: 1.5px solid #b8d0f0;
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 1.3rem;
+  }
+
+  .apikey-wrap label {
+    font-size: 0.72rem;
+    color: #4a6fa5;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+    font-weight: 700;
+  }
+
+  .apikey-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .apikey-row input {
+    flex: 1;
+    border: 1.5px solid #c8daf0;
+    border-radius: 8px;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.85rem;
+    font-family: monospace;
+    background: #fff;
+    outline: none;
+    color: var(--text);
+    transition: border-color 0.2s;
+    min-width: 0;
+  }
+
+  .apikey-row input:focus { border-color: #4a90d9; }
+
+  .apikey-toggle {
+    background: none;
+    border: 1.5px solid #c8daf0;
+    border-radius: 8px;
+    padding: 0.55rem 0.7rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .apikey-note {
+    font-size: 0.7rem;
+    color: #4a6fa5;
+    margin-top: 0.4rem;
+    line-height: 1.5;
+  }
+
+  .apikey-note a { color: #2266cc; }
+
+  .key-saved {
+    display: none;
+    font-size: 0.7rem;
+    color: var(--green);
+    margin-top: 0.3rem;
+    font-weight: 700;
+  }
+  .key-saved.show { display: block; }
+
+  .section-wrap { margin-bottom: 1.3rem; }
+
+  .upload-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .drop-zone {
+    border: 2px dashed var(--light-green);
+    border-radius: 12px;
+    background: #f0f6f0;
+    padding: 1.6rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--green);
+    background: #e4f0e4;
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .drop-icon { font-size: 2rem; margin-bottom: 0.35rem; }
+  .drop-text { font-size: 0.88rem; color: var(--green); font-weight: 700; }
+  .drop-sub { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
+
+  #preview-wrap { display: none; margin-top: 0.8rem; position: relative; }
+
+  #preview-img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 2px solid var(--light-green);
+    display: block;
+  }
+
+  #remove-img {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: var(--brown);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 28px; height: 28px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  textarea {
+    width: 100%;
+    border: 2px solid var(--warm);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 0.92rem;
+    color: var(--text);
+    background: #fff;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.65;
+  }
+
+  textarea:focus { border-color: var(--orange); }
+  textarea::placeholder { color: var(--muted); }
+
+  .submit-btn {
+    width: 100%;
+    padding: 0.95rem;
+    background: var(--brown);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 1.5rem;
+  }
+
+  .submit-btn:hover:not(:disabled) { background: var(--orange); transform: translateY(-1px); }
+  .submit-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .loading { display: none; text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
+  .loading.active { display: block; }
+
+  .spinner {
+    width: 38px; height: 38px;
+    border: 3px solid var(--warm);
+    border-top-color: var(--orange);
+    border-radius: 50%;
+    animation: spin 0.85s linear infinite;
+    margin: 0 auto 1rem;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading p { font-size: 0.85rem; }
+
+  .result-section { display: none; animation: fadeUp 0.5s ease both; }
+  .result-section.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    color: var(--orange);
+    text-transform: uppercase;
+    margin-bottom: 0.7rem;
+  }
+
+  .recipe-card {
+    background: #fff;
+    border-radius: 14px;
+    border: 2px solid var(--warm);
+    overflow: hidden;
+  }
+
+  .recipe-header { background: var(--brown); padding: 1.2rem 1.4rem; color: #fff; }
+
+  .recipe-name {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.35rem;
+  }
+
+  .recipe-meta {
+    font-size: 0.75rem;
+    color: #d4b89a;
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+  }
+
+  .recipe-body { padding: 1.2rem 1.4rem; }
+
+  .blk-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    color: var(--orange);
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    margin-top: 1.1rem;
+  }
+
+  .blk-label:first-child { margin-top: 0; }
+
+  .tag-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.3rem; }
+
+  .tag {
+    background: var(--warm);
+    border-radius: 20px;
+    padding: 0.2rem 0.7rem;
+    font-size: 0.8rem;
+    color: var(--brown);
+  }
+
+  .tag.extra { background: #fde8e8; color: #a03030; }
+
+  .steps { list-style: none; }
+
+  .steps li {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 0.8rem;
+    font-size: 0.87rem;
+    line-height: 1.65;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    background: var(--green);
+    color: #fff;
+    border-radius: 50%;
+    width: 22px; height: 22px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .tip-box {
+    background: #f0f6f0;
+    border-left: 3px solid var(--green);
+    border-radius: 0 8px 8px 0;
+    padding: 0.7rem 1rem;
+    font-size: 0.82rem;
+    color: #3a6040;
+    line-height: 1.6;
+    margin-top: 0.4rem;
+  }
+
+  .again-btn {
+    display: block;
+    margin: 1.3rem auto 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-decoration: underline;
+    font-family: inherit;
+  }
+
+  .error-box {
+    display: none;
+    background: #fde8e8;
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    color: #a03030;
+    font-size: 0.82rem;
+    margin-top: 0.5rem;
+    line-height: 1.6;
+  }
+
+  .error-box.active { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">🥦</span>
+  <h1>冷蔵庫レシピ</h1>
+  <span>AIが残り物からレシピを提案</span>
+</header>
+
+<div class="container">
+
+  <!-- API Key -->
+  <div class="apikey-wrap">
+    <label>🔑 Google Gemini API キー（無料）</label>
+    <div class="apikey-row">
+      <input type="password" id="api-key" placeholder="AIza..." autocomplete="off" spellcheck="false">
+      <button class="apikey-toggle" id="key-toggle" title="表示/非表示">👁</button>
+    </div>
+    <div class="apikey-note">
+      無料で取得 → <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>（Googleアカウントでログイン後「Get API key」）<br>
+      キーはこの端末のみで使用されます。
+    </div>
+    <div class="key-saved" id="key-saved">✅ APIキーを保存しました</div>
+  </div>
+
+  <div id="input-block">
+    <!-- 写真 -->
+    <div class="section-wrap">
+      <span class="upload-label">📷 冷蔵庫の写真（任意）</span>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept="image/*">
+        <div class="drop-icon">🍱</div>
+        <div class="drop-text">写真をタップして選択</div>
+        <div class="drop-sub">JPEG / PNG / WEBP など</div>
+      </div>
+      <div id="preview-wrap">
+        <img id="preview-img" src="" alt="preview">
+        <button id="remove-img" title="削除">✕</button>
+      </div>
+    </div>
+
+    <!-- コメント -->
+    <div class="section-wrap">
+      <span class="upload-label">✏️ 食材・コメント（任意）</span>
+      <textarea id="comment" rows="4"
+        placeholder="例：卵2個、ニラ、豚こま切れ肉があります。夕飯を作りたいです。"></textarea>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" disabled>🍳 レシピを提案してもらう</button>
+    <div class="error-box" id="error-box"></div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>食材を分析中…</p>
+  </div>
+
+  <!-- Result -->
+  <div class="result-section" id="result-section">
+    <div class="result-label">✨ 提案レシピ</div>
+    <div class="recipe-card" id="recipe-card"></div>
+    <button class="again-btn" id="again-btn">🔄 もう一度試す</button>
+  </div>
+
+</div>
+
+<script>
+const apiKeyEl      = document.getElementById('api-key');
+const keyToggle     = document.getElementById('key-toggle');
+const keySaved      = document.getElementById('key-saved');
+const fileInput     = document.getElementById('file-input');
+const dropZone      = document.getElementById('drop-zone');
+const previewWrap   = document.getElementById('preview-wrap');
+const previewImg    = document.getElementById('preview-img');
+const removeImg     = document.getElementById('remove-img');
+const commentEl     = document.getElementById('comment');
+const submitBtn     = document.getElementById('submit-btn');
+const inputBlock    = document.getElementById('input-block');
+const loading       = document.getElementById('loading');
+const resultSection = document.getElementById('result-section');
+const recipeCard    = document.getElementById('recipe-card');
+const againBtn      = document.getElementById('again-btn');
+const errorBox      = document.getElementById('error-box');
+
+let imageBase64 = null;
+let imageMimeType = null;
+
+// Restore saved key
+const savedKey = sessionStorage.getItem('gemini_key');
+if (savedKey) { apiKeyEl.value = savedKey; keySaved.classList.add('show'); }
+
+apiKeyEl.addEventListener('input', () => {
+  const v = apiKeyEl.value.trim();
+  if (v.length > 10) {
+    sessionStorage.setItem('gemini_key', v);
+    keySaved.classList.add('show');
+  } else {
+    keySaved.classList.remove('show');
+  }
+  updateSubmit();
+});
+
+keyToggle.addEventListener('click', () => {
+  apiKeyEl.type = apiKeyEl.type === 'password' ? 'text' : 'password';
+});
+
+function updateSubmit() {
+  const hasKey = apiKeyEl.value.trim().length > 10;
+  const hasContent = !!imageBase64 || !!commentEl.value.trim();
+  submitBtn.disabled = !(hasKey && hasContent);
+}
+
+// File handling
+fileInput.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadFile(f);
+});
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const result = ev.target.result;
+    imageBase64 = result.split(',')[1];
+    imageMimeType = file.type || 'image/jpeg';
+    previewImg.src = result;
+    previewWrap.style.display = 'block';
+    updateSubmit();
+  };
+  reader.readAsDataURL(file);
+}
+
+removeImg.addEventListener('click', () => {
+  imageBase64 = null; imageMimeType = null;
+  previewImg.src = ''; previewWrap.style.display = 'none';
+  fileInput.value = ''; updateSubmit();
+});
+
+commentEl.addEventListener('input', updateSubmit);
+
+// Submit
+submitBtn.addEventListener('click', async () => {
+  errorBox.classList.remove('active');
+  const apiKey = apiKeyEl.value.trim();
+  const comment = commentEl.value.trim();
+
+  // Build Gemini parts
+  const parts = [];
+
+  if (imageBase64) {
+    parts.push({ inline_data: { mime_type: imageMimeType, data: imageBase64 } });
+  }
+
+  const promptText = [
+    imageBase64
+      ? 'この冷蔵庫・食材の写真を見て、写っている食材を特定し、それらを使ったレシピを1品提案してください。'
+      : '',
+    comment ? `食材・コメント：「${comment}」` : '',
+    '\n必ず以下のJSON形式のみで返答してください（マークダウンや説明文は不要）：\n{"name":"レシピ名","time":"調理時間","servings":"人数","difficulty":"難易度（★☆☆など）","ingredients_have":["使う食材"],"ingredients_need":["あると◎の追加食材（なければ空配列）"],"steps":["手順1","手順2","手順3"],"tip":"コツやアドバイス"}'
+  ].filter(Boolean).join('\n');
+
+  parts.push({ text: promptText });
+
+  inputBlock.style.display = 'none';
+  loading.classList.add('active');
+  resultSection.classList.remove('active');
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 1024
+        }
+      })
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const msg = errData?.error?.message || `HTTP ${res.status}`;
+      throw new Error(msg);
+    }
+
+    const data = await res.json();
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+
+    let recipe;
+    try {
+      recipe = JSON.parse(clean);
+    } catch {
+      // Try to extract JSON from text
+      const match = clean.match(/\{[\s\S]*\}/);
+      if (match) recipe = JSON.parse(match[0]);
+      else throw new Error('レスポンスの解析に失敗しました');
+    }
+
+    recipeCard.innerHTML = buildHTML(recipe);
+    loading.classList.remove('active');
+    resultSection.classList.add('active');
+
+  } catch (err) {
+    loading.classList.remove('active');
+    inputBlock.style.display = '';
+    let msg = err.message || 'もう一度お試しください。';
+    if (msg.includes('API_KEY_INVALID') || msg.includes('400')) {
+      msg = 'APIキーが正しくありません。aistudio.google.com で確認してください。';
+    }
+    errorBox.textContent = `⚠️ エラー：${msg}`;
+    errorBox.classList.add('active');
+    console.error(err);
+  }
+});
+
+againBtn.addEventListener('click', () => {
+  resultSection.classList.remove('active');
+  inputBlock.style.display = '';
+  errorBox.classList.remove('active');
+});
+
+function buildHTML(r) {
+  const haveTags = (r.ingredients_have || []).map(i => `<span class="tag">${i}</span>`).join('');
+  const needSection = (r.ingredients_need || []).length
+    ? `<div class="blk-label">🛒 あると◎の食材</div><div class="tag-list">${r.ingredients_need.map(i=>`<span class="tag extra">${i}</span>`).join('')}</div>`
+    : '';
+  const steps = (r.steps || []).map((s, i) =>
+    `<li><span class="step-num">${i+1}</span><span>${s}</span></li>`).join('');
+  const tip = r.tip ? `<div class="blk-label">💡 コツ</div><div class="tip-box">${r.tip}</div>` : '';
+
+  return `
+    <div class="recipe-header">
+      <div class="recipe-name">🍽 ${r.name || 'おすすめレシピ'}</div>
+      <div class="recipe-meta">
+        <span>⏱ ${r.time || '—'}</span>
+        <span>👤 ${r.servings || '—'}</span>
+        <span>⭐ ${r.difficulty || '—'}</span>
+      </div>
+    </div>
+    <div class="recipe-body">
+      <div class="blk-label">🥗 使う食材</div>
+      <div class="tag-list">${haveTags}</div>
+      ${needSection}
+      <div class="blk-label">📋 作り方</div>
+      <ol class="steps">${steps}</ol>
+      ${tip}
+    </div>`;
+}
+</script>
+</body>
+</html>
